@@ -8,9 +8,18 @@ namespace Soenneker.Extensions.List.Tests;
 public class ListExtensionTests : UnitTest
 {
     [Test]
-    public void Default()
+    public void SecureShuffle_Preserves_List_And_Array_Elements()
     {
+        int[] source = new int[257];
+        for (int i = 0; i < source.Length; i++)
+            source[i] = i;
 
+        IList<int> array = (int[])source.Clone();
+        IList<int> list = new List<int>(source);
+        array.SecureShuffle();
+        list.SecureShuffle();
+        array.Should().BeEquivalentTo(source);
+        list.Should().BeEquivalentTo(source);
     }
 
     [Test]

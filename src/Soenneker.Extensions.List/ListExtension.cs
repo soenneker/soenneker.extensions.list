@@ -2,6 +2,7 @@ using Soenneker.Utils.Random;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Contracts;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -155,7 +156,7 @@ public static class ListExtension
     /// The list to shuffle. If null or containing fewer than two elements, the method does nothing.
     /// </param>
     /// <remarks>
-    /// This method uses <see cref="RandomNumberGenerator.GetInt32(int)"/> and is suitable for
+    /// This method uses <see cref="RandomNumberGenerator"/> and is suitable for
     /// security-sensitive scenarios. It is slower than <see cref="Shuffle{T}(IList{T}?)"/>.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -170,7 +171,13 @@ public static class ListExtension
 
         if (list is List<T> l)
         {
-            SecureShuffleList(l);
+            SecureShuffleSpan(CollectionsMarshal.AsSpan(l));
+            return;
+        }
+
+        if (list is T[] array && array.GetType() == typeof(T[]))
+        {
+            SecureShuffleSpan(array.AsSpan());
             return;
         }
 
@@ -185,23 +192,27 @@ public static class ListExtension
         }
     }
 
-    /// <summary>
-    /// Cryptographically secure shuffle optimized for <see cref="List{T}"/>.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void SecureShuffleList<T>(List<T> list)
+    private static void SecureShuffleSpan<T>(Span<T> span)
     {
-        Span<T> span = CollectionsMarshal.AsSpan(list);
-
-        int n = span.Length;
-        while (n > 1)
+        Span<uint> random = stackalloc uint[64];
+        int available = 0;
+        for (int i = span.Length - 1; i > 0; i--)
         {
-            int k = RandomNumberGenerator.GetInt32(n);
-            n--;
+            // Mask to the next power of two and reject out-of-range values to avoid modulo bias.
+            uint mask = BitOperations.RoundUpToPowerOf2((uint)i + 1) - 1;
+            int j;
+            do
+            {
+                if (available == 0)
+                {
+                    available = Math.Min(random.Length, i + 1);
+                    RandomNumberGenerator.Fill(MemoryMarshal.AsBytes(random[..available]));
+                }
 
-            T tmp = span[n];
-            span[n] = span[k];
-            span[k] = tmp;
+                j = (int)(random[--available] & mask);
+            } while (j > i);
+
+            (span[i], span[j]) = (span[j], span[i]);
         }
     }
 
