@@ -8,6 +8,17 @@ namespace Soenneker.Extensions.List.Tests;
 public class ListExtensionTests : UnitTest
 {
     [Test]
+    public void Shuffle_preserves_array_contents_including_covariant_arrays()
+    {
+        IList<int> numbers = new[] { 1, 2, 3, 4 };
+        IList<object> words = new string[] { "a", "b", "c" };
+        numbers.Shuffle();
+        words.Shuffle();
+        numbers.Should().BeEquivalentTo(new[] { 1, 2, 3, 4 });
+        words.Should().BeEquivalentTo(new[] { "a", "b", "c" });
+    }
+
+    [Test]
     public void SecureShuffle_Preserves_List_And_Array_Elements()
     {
         int[] source = new int[257];

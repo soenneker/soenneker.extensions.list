@@ -98,7 +98,7 @@ public static class ListExtension
     /// The list to shuffle. If null or containing fewer than two elements, the method does nothing.
     /// </param>
     /// <remarks>
-    /// Implements the Fisher–Yates shuffle algorithm. For <see cref="List{T}"/>, the implementation
+    /// Implements the Fisher–Yates shuffle algorithm. For <see cref="List{T}"/> and arrays of the exact element type, the implementation
     /// uses span-based access to minimize bounds checks and interface dispatch.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -113,7 +113,13 @@ public static class ListExtension
 
         if (list is List<T> l)
         {
-            ShuffleList(l);
+            ShuffleSpan(CollectionsMarshal.AsSpan(l));
+            return;
+        }
+
+        if (list is T[] array && array.GetType() == typeof(T[]))
+        {
+            ShuffleSpan(array.AsSpan());
             return;
         }
 
@@ -129,13 +135,11 @@ public static class ListExtension
     }
 
     /// <summary>
-    /// Randomly reorders the elements of a <see cref="List{T}"/> using a span-optimized shuffle.
+    /// Randomly reorders elements in a writable span.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void ShuffleList<T>(List<T> list)
+    private static void ShuffleSpan<T>(Span<T> span)
     {
-        Span<T> span = CollectionsMarshal.AsSpan(list);
-
         int n = span.Length;
         while (n > 1)
         {
@@ -267,7 +271,15 @@ public static class ListExtension
         if (count == 0)
             return comparer is null ? new HashSet<T>() : new HashSet<T>(comparer);
 
-        var set = comparer is null ? new HashSet<T>(count) : new HashSet<T>(count, comparer);
+        var set = new HashSet<T>(count, comparer);
+
+        if (list is T[] array)
+        {
+            foreach (T item in array)
+                set.Add(item);
+
+            return set;
+        }
 
         if (list is List<T> l)
         {
