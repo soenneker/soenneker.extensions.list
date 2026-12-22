@@ -98,7 +98,7 @@ public static class ListExtension
     /// The list to shuffle. If null or containing fewer than two elements, the method does nothing.
     /// </param>
     /// <remarks>
-    /// Implements the Fisher–Yates shuffle algorithm. For <see cref="List{T}"/> and arrays of the exact element type, the implementation
+    /// Implements the Fisherâ€“Yates shuffle algorithm. For <see cref="List{T}"/> and arrays of the exact element type, the implementation
     /// uses span-based access to minimize bounds checks and interface dispatch.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
